@@ -15,8 +15,8 @@ npx skills add askdepth/skills
 Or install a specific skill:
 
 ```bash
-# Browser, React & Next.js Telemetry + Session Replay SDK
-npx skills add askdepth/skills --skill askdepth-sdk
+# Storefront SDK & CLI (Next.js App Router / Vite / React)
+npx skills add askdepth/skills --skill askdepth
 
 # Zero-Data-Egress Audience Connector (PostgreSQL, REST, Express, Next.js, Fastify, Lambda)
 npx skills add askdepth/skills --skill audience-connector
@@ -35,7 +35,7 @@ npx skills add askdepth/audience-connector
 
 | Skill | Directory | Packages Covered | When It Activates |
 | :--- | :--- | :--- | :--- |
-| **[`askdepth-sdk`](./askdepth-sdk/SKILL.md)** | `askdepth-sdk/` | `@askdepth/react`<br>`@askdepth/core`<br>`@askdepth/replay`<br>`@askdepth/contracts` | Installing or configuring Askdepth browser telemetry, `<AskdepthProvider>`, `useAskdepth()`, `<AskdepthCatch>`, Next.js `withAskdepth` (Webpack & Turbopack), Vite/Webpack/Rspack AST plugins, `askdepth-upload-map` CLI, Zero-PII session replay masking (`data-askdepth-mask`, `data-askdepth-block`, `data-askdepth-allow-rapid`), rage/dead/error click detection, W3C `traceparent` propagation, and `askdepth.identify()` Zero-PII user bridging. |
+| **[`askdepth`](./askdepth/SKILL.md)** | `askdepth/` | `@askdepth/sdk`<br>`@askdepth/cli` | Installing or instrumenting `@askdepth/sdk` v2 and `@askdepth/cli` (`init`, `scan`), `instrumentation-client.ts`, `/_ad/:path*` rewrite proxy, `<BlockZone>`, `<BlockSlot>`, `Askdepth.addToCart()`, `Askdepth.conversion()`, SSR/SEO-safe instrumentation, and BigQuery `askdepth_lakehouse.sdk_events` verification. |
 | **[`audience-connector`](./audience-connector/SKILL.md)** | `audience-connector/` | `@askdepth/audience-connector`<br>`@askdepth/audience-contract` | Setting up or debugging `/askdepth/v1` endpoints, `createConnector`, `postgresAdapter`, `restAdapter`, framework shims (`expressHandler`, `fastifyPlugin`, `lambdaHandler`, Next.js App Router, Cloudflare Workers), HMAC-SHA256 request verification (`x-askdepth-signature`, `x-askdepth-timestamp`), canonical field & filterable/returnable attribute mapping, and the 15-case `audience-connector conformance` CLI suite. |
 
 ---
@@ -47,13 +47,11 @@ Each skill uses **progressive disclosure** so agents keep a lean context window 
 ```text
 askdepth/skills
 ├── README.md
-├── askdepth-sdk/
+├── askdepth/
 │   ├── SKILL.md
 │   └── references/
-│       ├── nextjs-app-router.md
-│       ├── vite-and-vanilla.md
-│       ├── privacy-replay-and-heuristics.md
-│       └── api-and-cli.md
+│       ├── nextjs.md
+│       └── verification.md
 └── audience-connector/
     ├── SKILL.md
     └── references/
