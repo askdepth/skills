@@ -102,6 +102,22 @@ Askdepth.conversion({
 
 ---
 
-## 6. Verification
+## 6. Sync Catalog Snapshot (Required for `reorder`)
+
+After adding `<BlockZone>` and `<BlockSlot>` and starting the dev server, sync the rendered blocks so `hor-inference-service` and Valkey know every `block_id` and `pointer_id`:
+
+```bash
+# Preview extracted blocks first (no API call)
+npx @askdepth/cli sync --url http://localhost:3000 --dry-run
+
+# Sync to Askdepth (opens 1-click browser approval if --token is omitted)
+npx @askdepth/cli sync --url http://localhost:3000
+```
+
+Never ask the user to hand-craft `curl` payloads or copy tokens from DevTools.
+
+---
+
+## 7. Verification
 
 See [references/verification.md](references/verification.md) for the Network (`/_ad/v1/config`, `/_ad/v1/collect`), BigQuery (`askdepth_lakehouse.sdk_events`), and Live-Ping checks.
