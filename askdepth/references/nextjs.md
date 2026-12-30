@@ -41,3 +41,29 @@ Put it in `.env.local` (or `.env` for local-only dev apps). Never put server sec
 - `<BlockZone>` and `<BlockSlot>` are Client Components from `@askdepth/sdk/react`.
 - You can render them inside a Server Component `page.tsx` around server-rendered children without adding `'use client'` to the page itself.
 - `<BlockZone>` in `observe` mode adds zero extra DOM elements (`0 CLS`).
+
+## 5. SSR-safe `reorder` Mode (`composePage()`)
+
+1. Enable `privacyMode: 'standard'` in `instrumentation-client.ts` so the first-party `_ad_uid` cookie persists for SSR requests.
+2. Read `_ad_uid` via `cookies()` from `next/headers` in your Server Component and call `composePage()` from `@askdepth/sdk/server`:
+
+```tsx
+import { cookies } from 'next/headers';
+import { composePage } from '@askdepth/sdk/server';
+import { BlockZone, BlockSlot } from '@askdepth/sdk/react';
+
+export default async function HomePage() {
+  const anonUserId = (await cookies()).get('_ad_uid')?.value;
+  const layout = await composePage({ routeId: '/', anonUserId });
+
+  return (
+    <BlockZone routeId="/" mode="reorder" initialLayout={layout}>
+      <BlockSlot blockType="HERO"><Hero /></BlockSlot>
+      <BlockSlot blockType="GRID"><FeaturedGrid /></BlockSlot>
+    </BlockZone>
+  );
+}
+```
+
+3. For signed-in users, pass `externalId: session.user.id` to `composePage()` and call `Askdepth.identify(user.id)` on the client.
+4. Add `data-ad-pointer="<sku-or-id>"` on clickable product cards, then run `npx @askdepth/cli sync --url <your-app-url>`.
