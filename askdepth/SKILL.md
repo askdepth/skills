@@ -16,21 +16,25 @@ Use this skill to integrate **`@askdepth/sdk`** and **`@askdepth/cli`** into a s
 | Piece | Role |
 | :--- | :--- |
 | **`@askdepth/sdk`** | Zero-dep browser SDK (~7.7 KB gzip). Emits `page_rendered`, `block_viewed`, `block_clicked`, `pointer_clicked`, `add_to_cart`, `conversion`, `dismiss`, and `rum`. |
-| **`@askdepth/cli`** | One-shot setup CLI (`askdepth init`, `askdepth scan`). Not a runtime dependency. |
+| **`@askdepth/cli`** | One-shot setup & diagnostics CLI (`init`, `status`, `verify`, `scan`, `sync`). Not a runtime dependency. |
 | **`NEXT_PUBLIC_ASKDEPTH_KEY`** | Publishable project key (`ad_pk_...`). Safe in browser bundles; managed in **Settings → Integrations**. |
 | **`/_ad/:path*`** | First-party rewrite proxy to `https://in.askdepth.com/:path*`. |
 
 ---
 
-## 2. Quick Setup (CLI)
+## 2. Quick Setup (CLI & Skill)
 
 ```bash
 npx @askdepth/cli init
-npx @askdepth/cli scan
+npx skills add askdepth/skills --skill askdepth
+npx @askdepth/cli status
 ```
 
-- `askdepth init` detects Next.js/Vite, runs device authorization (`/app/cli/device?code=...`), writes `NEXT_PUBLIC_ASKDEPTH_KEY`, creates `instrumentation-client.ts`, adds the `/_ad/:path*` rewrite, waits for `live-ping`, and prints a scan summary.
-- `askdepth scan [--cwd <path>] [--json]` finds `<BlockZone>`, `<BlockSlot>`, `addToCart`, and `conversion` candidates without touching code.
+- `init` detects Next.js/Vite, runs device authorization (`/app/cli/device?code=...`), installs `@askdepth/sdk`, writes `NEXT_PUBLIC_ASKDEPTH_KEY`, creates `instrumentation-client.ts`, adds the `/_ad/:path*` rewrite, does an instant non-blocking telemetry check, and prints `Changes applied` + `Next steps`.
+- `status [--copy] [--prompt] [--json]` shows the onboarding readiness progress bar (0–100%), next command, and AI agent prompt.
+- `verify [--ping-timeout <sec>]` waits for the first live telemetry event after you restart your dev server and open `<your-app-url>`.
+- `scan [--cwd <path>] [--copy] [--prompt] [--json]` finds `<BlockZone>`, `<BlockSlot>`, `addToCart`, and `conversion` candidates without touching code.
+- `sync --url <your-app-url> [--dry-run]` extracts rendered `<BlockSlot>` blocks and syncs the catalog snapshot.
 
 For manual Next.js App Router details, see [references/nextjs.md](references/nextjs.md).
 
@@ -56,18 +60,33 @@ import { Askdepth } from '@askdepth/sdk';
     - `pointer_clicked` (`action = 3`, on elements with `data-ad-pointer="<sku-or-id>"`)
     - `dismiss` (`action = 5`, on elements with `data-ad-dismiss`)
 
-### Example (Homepage)
+### Example (Homepage — SSR-safe `reorder`)
 ```tsx
-<BlockZone routeId="/">
-  <BlockSlot blockType="HERO" pointerIds={['summer-sale']} row={0} col={0}>
-    <HeroCarousel />
-  </BlockSlot>
+import { cookies } from 'next/headers';
+import { composePage } from '@askdepth/sdk/server';
+import { BlockZone, BlockSlot } from '@askdepth/sdk/react';
 
-  <BlockSlot blockType="GRID" pointerIds={products.map((p) => p.sku ?? p.id)} row={1} col={0}>
-    <ProductGrid products={products} />
-  </BlockSlot>
-</BlockZone>
+export default async function HomePage() {
+  const cookieStore = await cookies();
+  const anonUserId = cookieStore.get('_ad_uid')?.value;
+  // For authenticated users, pass externalId: session.user.id (and call Askdepth.identify(user.id) on the client).
+  const layout = await composePage({ routeId: '/', anonUserId });
+
+  return (
+    <BlockZone routeId="/" mode="reorder" initialLayout={layout}>
+      <BlockSlot blockType="HERO" pointerIds={['summer-sale']} row={0} col={0}>
+        <HeroCarousel />
+      </BlockSlot>
+
+      <BlockSlot blockType="GRID" pointerIds={products.map((p) => p.sku ?? p.id)} row={1} col={0}>
+        <ProductGrid products={products} />
+      </BlockSlot>
+    </BlockZone>
+  );
+}
 ```
+
+> Make sure `Askdepth.init(...)` in `instrumentation-client.ts` uses `privacyMode: 'standard'` so the first-party `_ad_uid` cookie is synced for SSR personalization (Tier 2).
 
 ---
 
@@ -107,11 +126,11 @@ Askdepth.conversion({
 After adding `<BlockZone>` and `<BlockSlot>` and starting the dev server, sync the rendered blocks so `hor-inference-service` and Valkey know every `block_id` and `pointer_id`:
 
 ```bash
-# Preview extracted blocks first (no API call)
-npx @askdepth/cli sync --url http://localhost:3000 --dry-run
+# Preview extracted blocks first (no API call; e.g. http://localhost:3000)
+npx @askdepth/cli sync --url <your-app-url> --dry-run
 
 # Sync to Askdepth (opens 1-click browser approval if --token is omitted)
-npx @askdepth/cli sync --url http://localhost:3000
+npx @askdepth/cli sync --url <your-app-url>
 ```
 
 Never ask the user to hand-craft `curl` payloads or copy tokens from DevTools.
